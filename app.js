@@ -42,12 +42,14 @@ const facturaClases = {
   },
   expediente: {
     permiso: "B",
-    profesor: "Juan Ángel Vílchez Serrano"
+    profesor: "Juan Ángel Vílchez Serrano",
+    incluyeExamen: true,
+    tasaExamen: 30
   },
   concepto: "Clase práctica",
   clases: 2,
   precioPorHora: 35,
-  pagada: false,
+  pagada: false
 };
 
 
@@ -116,4 +118,86 @@ pintarFicha("#oferta", `Factura ${duplicado.numero}`, {
   Clases: duplicado.clases,
   Profesor: duplicado.expediente.profesor,
   Importe: `${duplicado.clases * duplicado.precioPorHora} ${configuracion.moneda}`
+});
+
+
+
+// -----------------------------------------------------------------------------
+// 1.3 · Métodos y this
+// -----------------------------------------------------------------------------
+const operaciones = {
+  calcularBase() {
+    if (this.expediente.incluyeExamen) {
+      return (this.clases * this.precioPorHora) + this.expediente.tasaExamen;
+    }
+    return this.clases * this.precioPorHora;
+  },
+  calcularIva() {
+    return this.calcularBase() * configuracion.iva;
+  },
+  calcularTotal() {
+    return this.calcularBase() + this.calcularIva();
+  }
+};
+
+// Asignamos los métodos a las dos facturas
+facturaClases.calcularBase = operaciones.calcularBase;
+facturaClases.calcularIva = operaciones.calcularIva;
+facturaClases.calcularTotal = operaciones.calcularTotal;
+
+duplicado.calcularBase = operaciones.calcularBase;
+duplicado.calcularIva = operaciones.calcularIva;
+duplicado.calcularTotal = operaciones.calcularTotal;
+
+// Ejemplo: quito el examen en el duplicado para comprobar que no suma la tasa
+duplicado.expediente.incluyeExamen = false;
+
+console.log(facturaClases.calcularBase()); // 135 (3 × 35 + 30 de tasa)
+console.log(duplicado.calcularBase());     // 35 (1 × 35 + 0 de tasa)
+
+// Pintar las dos fichas con Base, IVA y Total en ambas.
+function pintarFacturas() {
+
+  pintarFicha("#ficha-principal", `Factura ${facturaClases.numero}`, {
+    Fecha: facturaClases.fecha,
+    Autoescuela: `${facturaClases.emisor.nombre} (${facturaClases.emisor.cif})`,
+    Alumno: facturaClases.alumno.nombre,
+    DNI: facturaClases.alumno.dni,
+    Concepto: `${facturaClases.concepto} (Permiso ${facturaClases.expediente.permiso})`,
+    Clases: facturaClases.clases,
+    "Precio/hora": `${facturaClases.precioPorHora} ${configuracion.moneda}`,
+    "Incluye examen": facturaClases.expediente.incluyeExamen ? "Sí" : "No",
+    Base: `${facturaClases.calcularBase()} ${configuracion.moneda}`,
+    IVA: `${facturaClases.calcularIva()} ${configuracion.moneda}`,
+    Total: `${facturaClases.calcularTotal()} ${configuracion.moneda}`
+  });
+
+
+  pintarFicha("#oferta", `Factura ${duplicado.numero}`, {
+    Alumno: duplicado.alumno.nombre,
+    Email: duplicado.alumno.email,
+    Concepto: duplicado.concepto,
+    Clases: duplicado.clases,
+    "Incluye examen": duplicado.expediente.incluyeExamen ? "Sí" : "No",
+    Base: `${duplicado.calcularBase()} ${configuracion.moneda}`,
+    IVA: `${duplicado.calcularIva()} ${configuracion.moneda}`,
+    Total: `${duplicado.calcularTotal()} ${configuracion.moneda}`
+  });
+}
+
+pintarFacturas();
+
+// Botón «Recalcular total»: añade una clase y vuelve a calcular.
+const botonRecalcular = document.querySelector("#recalcular");
+
+// ❌ botonRecalcular.addEventListener("click", facturaClases.calcularTotal);
+// Falla porque al pasar el método suelto como callback, pierde su referencia al objeto facturaClases.
+// Al hacer clic, el navegador ejecuta la función asignando `this` al botón HTML (<button id="recalcular">),
+// y como el botón no tiene el método calcularBase(), lanza un TypeError: this.calcularBase is not a function.
+
+// ✅ La función flecha ejecuta facturaClases.calcularTotal() manteniendo facturaClases como `this`.
+botonRecalcular.addEventListener("click", () => {
+  facturaClases.clases += 1;
+  pintarFacturas();
+  mostrarEstado(`Total recalculado: ${facturaClases.calcularTotal()} ${configuracion.moneda}`);
 });

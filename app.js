@@ -155,40 +155,6 @@ duplicado.expediente.incluyeExamen = false;
 console.log(facturaClases.calcularBase()); // 135 (3 × 35 + 30 de tasa)
 console.log(duplicado.calcularBase());     // 35 (1 × 35 + 0 de tasa)
 
-// Pintar las dos fichas con Base, IVA y Total en ambas.
-function pintarFacturas() {
-
-  pintarFicha("#ficha-principal", `Factura ${facturaClases.numero}`, {
-    Fecha: facturaClases.fecha,
-    Autoescuela: `${facturaClases.emisor.nombre} (${facturaClases.emisor.cif})`,
-    Alumno: facturaClases.alumno.nombre,
-    DNI: facturaClases.alumno.dni,
-    Concepto: `${facturaClases.concepto} (Permiso ${facturaClases.expediente.permiso})`,
-    "Tutor opcional": facturaClases.alumno?.tutor?.nombre ?? "No necesita",
-    Clases: facturaClases.clases,
-    "Precio/hora": `${facturaClases.precioPorHora} ${configuracion.moneda}`,
-    "Incluye examen": facturaClases.expediente.incluyeExamen ? "Sí" : "No",
-    Base: `${facturaClases.calcularBase()} ${configuracion.moneda}`,
-    IVA: `${facturaClases.calcularIva()} ${configuracion.moneda}`,
-    Total: `${facturaClases.calcularTotal()} ${configuracion.moneda}`
-  });
-
-
-  pintarFicha("#oferta", `Factura ${duplicado.numero}`, {
-    Alumno: duplicado.alumno.nombre,
-    Email: duplicado.alumno.email,
-    Concepto: duplicado.concepto,
-    "Tutor opcional": duplicado.alumno?.tutor?.nombre ?? "No necesita",
-    Clases: duplicado.clases,
-    "Incluye examen": duplicado.expediente.incluyeExamen ? "Sí" : "No",
-    Base: `${duplicado.calcularBase()} ${configuracion.moneda}`,
-    IVA: `${duplicado.calcularIva()} ${configuracion.moneda}`,
-    Total: `${duplicado.calcularTotal()} ${configuracion.moneda}`
-  });
-}
-
-pintarFacturas();
-
 // Botón «Recalcular total»: añade una clase y vuelve a calcular.
 const botonRecalcular = document.querySelector("#recalcular");
 
@@ -223,5 +189,81 @@ console.log(duplicado.alumno.tutor?.nombre ?? "Sin indicar"); // Epifrasio Aznar
 
 // Métodos opcionales: solo se llaman si existen.
 facturaClases.imprimirOnline?.(); // No existe: no se llama y no hay error.
+
+pintarFacturas();
+
+
+// -----------------------------------------------------------------------------
+// 1.5 · Desestructuración
+// Reto: sustituir el pintado repetido por una función reutilizable que extraiga
+// de cada factura solo los datos que necesita.
+// -----------------------------------------------------------------------------
+
+// Desestructurar un objeto: se seleccionan las propiedades por su nombre.
+const { numero, concepto } = facturaClases;
+console.log(numero, concepto); // F-2026-0001 Clase práctica
+
+// Renombrar y dar un valor predeterminado (solo se usa si el dato es undefined).
+const { numero: numeroDuplicado, descuento = 0 } = duplicado;
+console.log(numeroDuplicado, descuento); // F-2026-0002 0
+
+// Exigencia de la autoescuela: desestructurar el objeto anidado expediente.
+// permiso tiene valor predeterminado "B"; profesor se toma tal cual.
+const { expediente: { permiso = "B", profesor } } = facturaClases;
+console.log(permiso, profesor); // B Matías Soportujar Peláez
+
+// Calcular los totales de una factura y devolverlos agrupados en un objeto.
+function calcularTotales(unaFactura) {
+  return {
+    base: unaFactura.calcularBase(),
+    iva: unaFactura.calcularIva(),
+    total: unaFactura.calcularTotal()
+  };
+}
+
+// Desestructurar parámetros: la función recibe dos objetos y extrae lo que necesita.
+// - De la factura: sus datos simples y los objetos anidados emisor, alumno y expediente.
+//   · emisor.nombre se renombra a nombreEmisor para no chocar con alumno.nombre.
+//   · telefono (del alumno) tiene valor predeterminado "Sin indicar".
+//   · permiso (del expediente) tiene valor predeterminado "B" (exigencia de la autoescuela).
+// - Del segundo objeto: base, iva y total.
+function pintarResumen(selector, {
+  numero,
+  fecha,
+  concepto,
+  clases,
+  precioPorHora,
+  emisor: { nombre: nombreEmisor, cif },
+  alumno: { nombre, dni, email, telefono = "Sin indicar", tutor },
+  expediente: { permiso = "B", profesor, incluyeExamen }
+}, { base, iva, total }) {
+  // Desestructurar un array: se selecciona por posición.
+  // split("-") divide el texto en un array (lo veremos en 4.3): ["2026", "12", "02"]
+  const [anio, mes, dia] = fecha.split("-");
+  const { moneda } = configuracion;
+
+  pintarFicha(selector, `Factura ${numero}`, {
+    Fecha: `${dia}/${mes}/${anio}`,
+    Autoescuela: `${nombreEmisor} (${cif})`,
+    Alumno: `${nombre} (${dni})`,
+    Email: email,
+    Teléfono: telefono,
+    "Tutor opcional": tutor?.nombre ?? "No necesita",
+    Concepto: `${concepto} (Permiso ${permiso})`,
+    Profesor: profesor,
+    Clases: clases,
+    "Precio/hora": `${precioPorHora} ${moneda}`,
+    "Incluye examen": incluyeExamen ? "Sí" : "No",
+    Base: `${base} ${moneda}`,
+    IVA: `${iva} ${moneda}`,
+    Total: `${total} ${moneda}`
+  });
+}
+
+// Nueva versión de pintarFacturas(): la misma función pinta las dos fichas.
+function pintarFacturas() {
+  pintarResumen("#ficha-principal", facturaClases, calcularTotales(facturaClases));
+  pintarResumen("#oferta", duplicado, calcularTotales(duplicado));
+}
 
 pintarFacturas();

@@ -98,7 +98,7 @@ console.log(alias === facturaClases); // true
 // ❌ La copia superficial crea otro objeto exterior, pero comparte los anidados.
 const copiaSuperficial = { ...facturaClases, numero: "F-2026-0002" };
 console.log(copiaSuperficial === facturaClases);                 // false: objetos distintos
-console.log(copiaSuperficial.cliente === facturaClases.cliente); // true: ¡el cliente es compartido!
+console.log(copiaSuperficial.alumno === facturaClases.alumno); // true: ¡el alumno es compartido!
 
 // ✅ structuredClone() copia también los objetos anidados.
 const duplicado = structuredClone(facturaClases);
@@ -164,6 +164,7 @@ function pintarFacturas() {
     Alumno: facturaClases.alumno.nombre,
     DNI: facturaClases.alumno.dni,
     Concepto: `${facturaClases.concepto} (Permiso ${facturaClases.expediente.permiso})`,
+    "Tutor opcional": facturaClases.alumno?.tutor?.nombre ?? "No necesita",
     Clases: facturaClases.clases,
     "Precio/hora": `${facturaClases.precioPorHora} ${configuracion.moneda}`,
     "Incluye examen": facturaClases.expediente.incluyeExamen ? "Sí" : "No",
@@ -177,6 +178,7 @@ function pintarFacturas() {
     Alumno: duplicado.alumno.nombre,
     Email: duplicado.alumno.email,
     Concepto: duplicado.concepto,
+    "Tutor opcional": duplicado.alumno?.tutor?.nombre ?? "No necesita",
     Clases: duplicado.clases,
     "Incluye examen": duplicado.expediente.incluyeExamen ? "Sí" : "No",
     Base: `${duplicado.calcularBase()} ${configuracion.moneda}`,
@@ -201,3 +203,25 @@ botonRecalcular.addEventListener("click", () => {
   pintarFacturas();
   mostrarEstado(`Total recalculado: ${facturaClases.calcularTotal()} ${configuracion.moneda}`);
 });
+
+
+
+// -----------------------------------------------------------------------------
+// 1.4 · Encadenamiento opcional ?.
+// Reto: mostrar la ficha aunque falten datos opcionales del cliente
+// (dirección de envío o teléfono), con «Sin indicar» donde falte un dato.
+// -----------------------------------------------------------------------------
+
+// La factura principal no tiene dirección ni teléfono.
+// console.log(facturaClases.cliente.direccion.ciudad); // ❌ TypeError: direccion es undefined
+console.log(facturaClases.alumno.tutor?.nombre);                  // undefined
+console.log(facturaClases.alumno.tutor?.nombre ?? "No necesita"); // No necesita
+
+// Al duplicado le añadimos una dirección de envío (solo a la copia).
+duplicado.alumno.tutor = { nombre: "Epifrasio Aznar García"};
+console.log(duplicado.alumno.tutor?.nombre ?? "Sin indicar"); // Epifrasio Aznar García
+
+// Métodos opcionales: solo se llaman si existen.
+facturaClases.imprimirOnline?.(); // No existe: no se llama y no hay error.
+
+pintarFacturas();
